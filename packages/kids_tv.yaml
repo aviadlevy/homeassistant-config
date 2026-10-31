@@ -1,0 +1,362 @@
+# Kids TV time: a daily allowance for video apps on the living-room TV, with a lock instead of power-off.
+# Counts SmartTube, Netflix, freeTV, Wholphin and casting; HDMI, the launcher and add-ons never count or lock.
+# Allowance, free time and the manual lock live in a trigger-based sensor that only parent commands change
+# (event kids_tv_cmd, fired by the scripts below or the phone buttons), so no dashboard user can edit them.
+
+input_datetime:
+  kids_tv_free_until_pick:
+    name: Kids TV free until (pick)
+    has_date: false
+    has_time: true
+    initial: "16:00"
+
+template:
+  - triggers:
+      - trigger: time
+        at: "00:00:00"
+        id: reset
+      - trigger: homeassistant
+        event: start
+        id: start
+      - trigger: event
+        event_type: kids_tv_cmd
+        id: cmd
+    sensor:
+      - name: Kids TV allowance
+        unique_id: kids_tv_allowance
+        unit_of_measurement: min
+        icon: mdi:television-classic
+        # Sun-Thu 60, Fri-Sat 120 (weekday(): Fri=4, Sat=5). A missed midnight is caught on start by `day`.
+        state: >
+          {% set budget = 120 if now().weekday() in [4, 5] else 60 %}
+          {% set prev = this.state | int(budget) %}
+          {% set used = states('sensor.kids_tv_used_minutes') | int(0) %}
+          {% set cmd = trigger.event.data.cmd if trigger.id == 'cmd' else '' %}
+          {% if trigger.id == 'reset' or this.attributes.get('day') != now().date() | string %}{{ budget }}
+          {% elif cmd == 'add' %}{{ [prev, used] | max + trigger.event.data.minutes | int(0) }}
+          {% elif cmd == 'free_end' %}{{ used }}
+          {% else %}{{ prev }}{% endif %}
+        attributes:
+          day: "{{ now().date() | string }}"
+          free_until: >
+            {% set cmd = trigger.event.data.cmd if trigger.id == 'cmd' else '' %}
+            {% if trigger.id == 'reset' or this.attributes.get('day') != now().date() | string or cmd == 'free_end' %}
+            {% elif cmd == 'free' %}{{ trigger.event.data.until }}
+            {% else %}{{ this.attributes.get('free_until', '') }}{% endif %}
+          manual_lock: >
+            {% set cmd = trigger.event.data.cmd if trigger.id == 'cmd' else '' %}
+            {% if trigger.id == 'reset' or this.attributes.get('day') != now().date() | string %}false
+            {% elif cmd == 'lock' %}true
+            {% elif cmd in ['unlock', 'add', 'free'] %}false
+            {% else %}{{ this.attributes.get('manual_lock', false) }}{% endif %}
+
+  - binary_sensor:
+      - name: Kids TV free
+        unique_id: kids_tv_free
+        state: >
+          {% set until = state_attr('sensor.kids_tv_allowance', 'free_until') %}
+          {{ until not in [none, ''] and as_datetime(until) > now() }}
+      - name: Kids TV watching
+        unique_id: kids_tv_watching
+        state: >
+          {% set apps = ['org.smarttube.beta', 'com.netflix.ninja', 'tv.freetv.androidtv', 'com.github.damontecres.wholphin'] %}
+          {{ is_state('binary_sensor.kids_tv_free', 'off') and (
+               (is_state('media_player.mitv', 'on') and state_attr('media_player.mitv', 'app_id') in apps)
+               or states('media_player.mitv_2') in ['playing', 'paused', 'buffering']) }}
+      - name: Kids TV locked
+        unique_id: kids_tv_locked
+        # No lock until the allowance has a value: it gets one only on HA's start trigger, after the other templates.
+        state: >
+          {{ states('sensor.kids_tv_allowance') | is_number and (
+               state_attr('sensor.kids_tv_allowance', 'manual_lock') | bool(false)
+               or (is_state('binary_sensor.kids_tv_free', 'off') and states('sensor.kids_tv_remaining') | int(1) <= 0)) }}
+
+  - sensor:
+      - name: Kids TV used minutes
+        unique_id: kids_tv_used_minutes
+        unit_of_measurement: min
+        state: "{{ (states('sensor.kids_tv_used_today') | float(0) * 60) | round(0) | int }}"
+      - name: Kids TV remaining
+        unique_id: kids_tv_remaining
+        unit_of_measurement: min
+        availability: "{{ states('sensor.kids_tv_allowance') | is_number }}"
+        state: >
+          {{ [states('sensor.kids_tv_allowance') | int(0) - states('sensor.kids_tv_used_minutes') | int(0), 0] | max }}
+
+sensor:
+  - platform: history_stats
+    name: Kids TV used today
+    unique_id: kids_tv_used_today
+    entity_id: binary_sensor.kids_tv_watching
+    state: "on"
+    type: time
+    start: "{{ today_at() }}"
+    end: "{{ now() }}"
+
+script:
+  # Each script runs only for Aviad or Noga, or from an automation (no user): the tablet and other users are refused.
+  kids_tv_add:
+    alias: Kids TV add time
+    icon: mdi:timer-plus
+    fields:
+      minutes:
+        selector: { number: { min: 5, max: 120, step: 5 } }
+    sequence:
+      - condition: template
+        value_template: "{{ context.user_id in [none, 'a2963baf7a2144fd8d49218d81151b00', '19858e5eabec4b5182389250f3a84964'] }}"
+      - event: kids_tv_cmd
+        event_data: { cmd: add, minutes: "{{ minutes | int }}" }
+
+  kids_tv_free:
+    alias: Kids TV free time
+    icon: mdi:party-popper
+    fields:
+      hours:
+        description: Free for this many hours from now
+        selector: { number: { min: 0.5, max: 12, step: 0.5 } }
+      until:
+        description: Free until this time today (default 23:59)
+        selector: { time: }
+      pick:
+        description: Use the time set in Kids TV free until (pick); dashboard buttons can't pass a chosen time
+        selector: { boolean: }
+    sequence:
+      - condition: template
+        value_template: "{{ context.user_id in [none, 'a2963baf7a2144fd8d49218d81151b00', '19858e5eabec4b5182389250f3a84964'] }}"
+      - variables:
+          end: >
+            {% if hours is defined and hours %}{{ (now() + timedelta(hours=hours | float)).isoformat() }}
+            {% elif pick is defined and pick %}{{ today_at(states('input_datetime.kids_tv_free_until_pick')).isoformat() }}
+            {% elif until is defined and until %}{{ today_at(until).isoformat() }}
+            {% else %}{{ today_at('23:59').isoformat() }}{% endif %}
+      - condition: template
+        value_template: "{{ as_datetime(end) > now() }}"
+      - event: kids_tv_cmd
+        event_data: { cmd: free, until: "{{ end }}" }
+
+  # The TV's parent screen. Callable by anyone (the TV uses the Home user), so the PIN is the only gate:
+  # it is checked here in HA against secrets.yaml, never on the TV. Mode single drops calls during the
+  # 5-second wrong-PIN pause, which slows guessing; every wrong PIN also alerts both parents' phones.
+  kids_tv_parent:
+    alias: Kids TV parent action (PIN)
+    icon: mdi:account-key
+    mode: single
+    max_exceeded: silent
+    fields:
+      pin:
+        selector: { text: }
+      action:
+        description: check, add15, add30, hour, tonight or lock
+        selector: { select: { options: [check, add15, add30, hour, tonight, lock] } }
+    variables:
+      expected: !secret kids_tv_pin
+    sequence:
+      - if: "{{ pin | string | trim != expected | string }}"
+        then:
+          - action: notify.aviad_and_noga_mobiles
+            data:
+              title: "🔑 קוד שגוי הוזן בטלוויזיה"
+              message: "מישהו ניסה קוד הורה שגוי בטלוויזיה בסלון"
+          - delay: 5
+          - variables: { result: { ok: false } }
+          - stop: wrong pin
+            response_variable: result
+      - choose:
+          - conditions: "{{ action in ['add15', 'add30'] }}"
+            sequence:
+              - event: kids_tv_cmd
+                event_data: { cmd: add, minutes: "{{ 15 if action == 'add15' else 30 }}" }
+          - conditions: "{{ action in ['hour', 'tonight'] }}"
+            sequence:
+              - event: kids_tv_cmd
+                event_data:
+                  cmd: free
+                  until: "{{ (now() + timedelta(hours=1)).isoformat() if action == 'hour' else today_at('23:59').isoformat() }}"
+          - conditions: "{{ action == 'lock' }}"
+            sequence:
+              - event: kids_tv_cmd
+                event_data: { cmd: lock }
+      - variables: { result: { ok: true } }
+      - stop: done
+        response_variable: result
+
+  kids_tv_stop_free:
+    alias: Kids TV stop free time
+    icon: mdi:stop-circle-outline
+    # Stopping early is the same as free time ending: time is up.
+    sequence:
+      - condition: template
+        value_template: "{{ context.user_id in [none, 'a2963baf7a2144fd8d49218d81151b00', '19858e5eabec4b5182389250f3a84964'] }}"
+      - condition: state
+        entity_id: binary_sensor.kids_tv_free
+        state: "on"
+      - event: kids_tv_cmd
+        event_data: { cmd: free_end }
+
+  kids_tv_lock:
+    alias: Kids TV lock or unlock
+    icon: mdi:lock
+    fields:
+      lock:
+        selector: { boolean: }
+    sequence:
+      - condition: template
+        value_template: "{{ context.user_id in [none, 'a2963baf7a2144fd8d49218d81151b00', '19858e5eabec4b5182389250f3a84964'] }}"
+      - event: kids_tv_cmd
+        event_data: { cmd: "{{ 'lock' if lock else 'unlock' }}" }
+
+automation:
+  # One place for the "you got time" popups, whichever way it was granted (page, phone, TV PIN screen).
+  - id: kids_tv_granted_popup
+    alias: Kids TV - time granted popup
+    triggers:
+      - trigger: event
+        event_type: kids_tv_cmd
+        event_data: { cmd: add }
+        id: add
+      - trigger: event
+        event_type: kids_tv_cmd
+        event_data: { cmd: free }
+        id: free
+    actions:
+      - action: notify.mi_tv
+        data:
+          title: "{{ '🎉' if trigger.id == 'add' else '🎈' }}"
+          message: >
+            {% if trigger.id == 'add' %}קיבלתם עוד {{ trigger.event.data.minutes | int }} דקות טלוויזיה
+            {% else %}זמן חופשי עד {{ as_datetime(trigger.event.data.until).strftime('%H:%M') }}{% endif %}
+          data: { duration: 8, fontsize: large, transparency: 5%, color: green }
+
+  - id: kids_tv_warning
+    alias: Kids TV - minutes left warning
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.kids_tv_remaining
+        below: 10.5
+        id: "10"
+      - trigger: numeric_state
+        entity_id: sensor.kids_tv_remaining
+        below: 2.5
+        id: "2"
+    conditions:
+      - condition: state
+        entity_id: binary_sensor.kids_tv_watching
+        state: "on"
+    actions:
+      - action: notify.mi_tv
+        data:
+          title: "⏳"
+          message: "נשארו {{ trigger.id }} דקות טלוויזיה"
+          data: { duration: 10, fontsize: large, transparency: 5%, color: amber }
+
+  - id: kids_tv_time_up
+    alias: Kids TV - time is up
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.kids_tv_locked
+        from: "off"
+        to: "on"
+    actions:
+      - action: notify.mi_tv
+        data:
+          title: "🌙"
+          message: "זמן הטלוויזיה נגמר להיום. אפשר לבקש עוד זמן מאבא או מאמא"
+          data: { duration: 15, fontsize: large, transparency: 5%, color: indigo }
+      - if:
+          - "{{ not state_attr('sensor.kids_tv_allowance', 'manual_lock') | bool(false) }}"
+        then:
+          # "Free until 16:00" is offered only before 16:00.
+          - variables:
+              buttons: >
+                {{ [{'action': 'KIDS_TV_ADD_15', 'title': '+15 דק׳'}, {'action': 'KIDS_TV_ADD_30', 'title': '+30 דק׳'}]
+                   + ([{'action': 'KIDS_TV_FREE_16', 'title': 'חופשי עד 16:00'}] if now() < today_at('16:00') else []) }}
+          - action: notify.aviad_and_noga_mobiles
+            data:
+              title: "📺 זמן הטלוויזיה של הילדים נגמר"
+              message: "נצפו {{ states('sensor.kids_tv_used_minutes') }} דקות היום"
+              data:
+                tag: kids_tv
+                actions: "{{ buttons }}"
+
+  - id: kids_tv_phone_buttons
+    alias: Kids TV - phone buttons
+    triggers:
+      - trigger: event
+        event_type: mobile_app_notification_action
+        event_data: { action: KIDS_TV_ADD_15 }
+      - trigger: event
+        event_type: mobile_app_notification_action
+        event_data: { action: KIDS_TV_ADD_30 }
+      - trigger: event
+        event_type: mobile_app_notification_action
+        event_data: { action: KIDS_TV_FREE_16 }
+    actions:
+      - if: "{{ trigger.event.data.action == 'KIDS_TV_FREE_16' }}"
+        then:
+          - action: script.kids_tv_free
+            data: { until: "16:00" }
+        else:
+          - action: script.kids_tv_add
+            data:
+              minutes: "{{ 15 if trigger.event.data.action == 'KIDS_TV_ADD_15' else 30 }}"
+      - action: notify.aviad_and_noga_mobiles
+        data: { message: clear_notification, data: { tag: kids_tv } }
+
+  - id: kids_tv_free_ended
+    alias: Kids TV - free time ended
+    # Free time ending means time is up; a midnight reset clears free_until first, so it doesn't fire then.
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.kids_tv_free
+        from: "on"
+        to: "off"
+    conditions:
+      - "{{ state_attr('sensor.kids_tv_allowance', 'free_until') not in [none, ''] }}"
+    actions:
+      - event: kids_tv_cmd
+        event_data: { cmd: free_end }
+
+  - id: kids_tv_enforce
+    alias: Kids TV - enforce lock
+    mode: queued
+    max: 3
+    triggers:
+      - trigger: state
+        entity_id: media_player.mitv
+        attribute: app_id
+      - trigger: state
+        entity_id: media_player.mitv_2
+        to: [playing, paused, buffering]
+      - trigger: state
+        entity_id: binary_sensor.kids_tv_locked
+        to: "on"
+    conditions:
+      - condition: state
+        entity_id: binary_sensor.kids_tv_locked
+        state: "on"
+    actions:
+      - variables:
+          app: "{{ state_attr('media_player.mitv', 'app_id') }}"
+          apps: ['org.smarttube.beta', 'com.netflix.ninja', 'tv.freetv.androidtv', 'com.github.damontecres.wholphin']
+          blocked: "{{ app in apps }}"
+          casting: "{{ states('media_player.mitv_2') in ['playing', 'paused', 'buffering'] }}"
+      - condition: "{{ blocked or casting }}"
+      # A cast that won't stop must not keep the app below from being closed.
+      - if: "{{ casting }}"
+        then:
+          - action: media_player.media_stop
+            target: { entity_id: media_player.mitv_2 }
+            continue_on_error: true
+      # The lock screen (Smart Home add-on) says why and lets a parent add time with the PIN. The Android TV
+      # integration silently drops a command while its ADB connection is busy, so check and retry up to 3 times.
+      - repeat:
+          sequence:
+            - variables:
+                now_app: "{{ state_attr('media_player.mitv', 'app_id') }}"
+            - action: androidtv.adb_command
+              target: { entity_id: media_player.mitv_adb }
+              data:
+                command: >-
+                  {{ 'am force-stop ' ~ now_app ~ '; ' if now_app in apps else '' }}am start -n io.github.maxhayim.smarthome/.KidsTvActivity
+            - delay: 3
+          until: "{{ state_attr('media_player.mitv', 'app_id') not in apps or repeat.index >= 3 }}"

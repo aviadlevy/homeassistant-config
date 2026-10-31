@@ -12,6 +12,8 @@
 # Specific script
 !sonarr_mgmt
 !sonarr_mgmt/*
+!packages
+!packages/*
 
 
 # Ignore folders.
