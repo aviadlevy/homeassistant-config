@@ -1,3 +1,6 @@
+homeassistant:
+  packages: !include_dir_named packages
+
 default_config:
 
 automation: !include automations.yaml

@@ -98,6 +98,25 @@
         option: standard
       target:
         entity_id: select.dreame_robot_vacuum_d9_suction_level
+    - action: switch.turn_on
+      metadata: {}
+      data: {}
+      target:
+        entity_id:
+        - switch.adguard_home_parental_control
+        - switch.adguard_home_filtering
+    - action: switch.turn_off
+      metadata: {}
+      target:
+        entity_id:
+        - switch.npm_proxy_jellyfin
+      data: {}
+    - action: media_player.volume_set
+      metadata: {}
+      target:
+        entity_id: media_player.sonos_living_room
+      data:
+        volume_level: 0.12
   mode: single
 - id: backlight_tv
   alias: Backlight TV
@@ -1188,14 +1207,10 @@
   - entity_id:
     - input_select.mode
     to: Shabbat
-    id: all_fans
+    id: no_fans
     enabled: true
     trigger: state
-  - at: '20:50:00'
-    id: all_fans
-    enabled: false
-    trigger: time
-  - at: '22:15:00'
+  - at: '23:35:00'
     id: bedroom_fans
     enabled: false
     trigger: time
@@ -1203,19 +1218,15 @@
     id: all_fans
     enabled: false
     trigger: time
-  - at: 08:45:00
+  - at: 09:10:00
+    enabled: false
     id: living_room_fan
-    enabled: false
     trigger: time
-  - at: '10:10:00'
-    enabled: false
-    id: no_fans
+  - at: '10:15:00'
+    id: bedroom_fans
+    enabled: true
     trigger: time
-  - at: '14:08:00'
-    id: all_fans
-    enabled: false
-    trigger: time
-  - enabled: false
+  - enabled: true
     id: no_fans
     event: sunset
     offset: -01:30:00
@@ -4262,14 +4273,10 @@
     metadata: {}
     data: {}
   - variables:
-      parked_zone: >-
-        {%- set match = namespace(name='') -%}
-        {%- for zone in ['zone.home', 'zone.dar_s_home'] -%}
-          {%- if distance(lat, lon, zone) | float(999999) < 0.4 -%}
-            {%- set match.name = state_attr(zone, 'friendly_name') or zone -%}
-          {%- endif -%}
-        {%- endfor -%}
-        {{- match.name -}}
+      parked_zone: "{%- set match = namespace(name='') -%} {%- for zone in ['zone.home',
+        'zone.dar_s_home', 'zone.levy_s_home'] -%}\n  {%- if distance(lat, lon, zone)
+        | float(999999) < 0.4 -%}\n    {%- set match.name = state_attr(zone, 'friendly_name')
+        or zone -%}\n  {%- endif -%}\n{%- endfor -%} {{- match.name -}}"
   - if:
     - condition: template
       value_template: '{{ parked_zone != '''' }}'
@@ -5050,7 +5057,7 @@
         message: 'הצלחה '
   mode: single
 - id: '1777220525704'
-  alias: Synagogue Schedule Updater
+  alias: Prayer Synagogue Schedule Updater
   description: ''
   triggers:
   - trigger: event
@@ -5062,7 +5069,6 @@
   - action: telegram_bot.download_file
     metadata: {}
     data:
-      directory_path: /config/telegram_bot
       config_entry_id: 01JZ6526B5R80Y7SC1WM9QM3FC
       file_id: '{{ trigger.event.data.file_id }}'
       file_name: telegram_sched.jpg
@@ -5080,58 +5086,60 @@
       response_format: json
       description_field: description
       provider: 01KM8Z96X8HN4QYFR9YHBNF2Q3
-      message: "Extract prayer times from the image into a JSON object. Pay strict attention\
-        \ to horizontal row alignment between the times on the left and the Hebrew text\
-        \ on the right.\n\n### 1. Strict Extraction Rules & Row Alignment\n* **\"erev_shabbat\"\
-        **: Use times from the \"ערב שבת\" section only.\n    * **kabbalat_shabbat**: Extract\
-        \ ONLY the time aligned with \"מנחה וקבלת שבת\". WARNING: Do NOT use the plain \"\
-        מנחה\" (early mincha) or \"הדלקת נרות\" (candle lighting), which are above it.\n\
-        * **\"shabbat\"**: Use times from the \"שבת\" section only.\n    * **shacharit**:\
-        \ Extract ONLY the time aligned with \"שחרית מניין ב'\" (Minyan B).\n    * **mincha_gedola**:\
-        \ Extract the time aligned with \"מנחה גדולה\".\n    * **mincha**: Extract the time\
-        \ aligned with the exact word \"מנחה\". WARNING: Do NOT use the time for \"דף יומי\"\
-        \ which is directly above it.\n    * **maariv**: Extract ONLY the time aligned with\
-        \ \"צאת השבת, ערבית\". WARNING: Do NOT use the time for any \"ערבית (...)\" row\
-        \ (the word in parentheses changes weekly) which is directly above it.\n* **\"regular_day\"\
-        **: Use times from the \"מנחה וערבית\" subsection of the \"במשך השבוע\" section\
-        \ only. Ignore its \"שחרית\" subsection.\n    * **mincha**: Extract the time aligned\
-        \ with the exact word \"מנחה\". WARNING: Do NOT use the time for \"מנחה גדולה\"\
-        \ or \"דף יומי\".\n    * **maariv**: Extract ONLY the time aligned with \"ערבית\
-        \ א'\".\n* **Skip Entirely**: Daf Yomi (דף יומי), classes (שיעור), Tehillim, and\
-        \ every other \"ערב שבת\" row.\n\n### 2. Key Mapping\n* מנחה וקבלת שבת -> `\"kabbalat_shabbat\"\
-        `\n* שחרית -> `\"shacharit\"`\n* מנחה גדולה -> `\"mincha_gedola\"`\n* מנחה -> `\"\
-        mincha\"`\n* ערבית -> `\"maariv\"`"
+      message: "Extract prayer times from the image into a JSON object. Pay strict
+        attention to horizontal row alignment between the times on the left and the
+        Hebrew text on the right.\n\n### 1. Strict Extraction Rules & Row Alignment\n*
+        **\"erev_shabbat\"**: Use times from the \"ערב שבת\" section only.\n    *
+        **kabbalat_shabbat**: Extract ONLY the time aligned with \"מנחה וקבלת שבת\".
+        WARNING: Do NOT use the plain \"מנחה\" (early mincha) or \"הדלקת נרות\" (candle
+        lighting), which are above it.\n* **\"shabbat\"**: Use times from the \"שבת\"
+        section only.\n    * **shacharit**: Extract ONLY the time aligned with \"שחרית
+        מניין ב'\" (Minyan B).\n    * **mincha_gedola**: Extract the time aligned
+        with \"מנחה גדולה\".\n    * **mincha**: Extract the time aligned with the
+        exact word \"מנחה\". WARNING: Do NOT use the time for \"דף יומי\" which is
+        directly above it.\n    * **maariv**: Extract ONLY the time aligned with \"צאת
+        השבת, ערבית\". WARNING: Do NOT use the time for any \"ערבית (...)\" row (the
+        word in parentheses changes weekly) which is directly above it.\n* **\"regular_day\"**:
+        Use times from the \"מנחה וערבית\" subsection of the \"במשך השבוע\" section
+        only. Ignore its \"שחרית\" subsection.\n    * **mincha**: Extract the time
+        aligned with the exact word \"מנחה\". WARNING: Do NOT use the time for \"מנחה
+        גדולה\" or \"דף יומי\".\n    * **maariv**: Extract ONLY the time aligned with
+        \"ערבית א'\".\n* **Skip Entirely**: Daf Yomi (דף יומי), classes (שיעור), Tehillim,
+        and every other \"ערב שבת\" row.\n\n### 2. Key Mapping\n* מנחה וקבלת שבת ->
+        `\"kabbalat_shabbat\"`\n* שחרית -> `\"shacharit\"`\n* מנחה גדולה -> `\"mincha_gedola\"`\n*
+        מנחה -> `\"mincha\"`\n* ערבית -> `\"maariv\"`"
       image_file: '{{ file_path.file_path }}'
       title_field: title
-      structure: "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"erev_shabbat\"\
-        : {\n      \"type\": \"object\",\n      \"properties\": {\n        \"kabbalat_shabbat\"\
-        : { \"type\": \"array\", \"items\": { \"type\": \"string\" } }\n      },\n     \
-        \ \"required\": [\"kabbalat_shabbat\"]\n    },\n    \"shabbat\": {\n      \"type\"\
-        : \"object\",\n      \"properties\": {\n        \"shacharit\": { \"type\": \"array\"\
-        , \"items\": { \"type\": \"string\" } },\n        \"mincha_gedola\": { \"type\"\
-        : \"array\", \"items\": { \"type\": \"string\" } },\n        \"mincha\": { \"type\"\
-        : \"array\", \"items\": { \"type\": \"string\" } },\n        \"maariv\": { \"type\"\
-        : \"array\", \"items\": { \"type\": \"string\" } }\n      },\n      \"required\"\
-        : [\"shacharit\", \"mincha_gedola\", \"mincha\", \"maariv\"]\n    },\n    \"regular_day\"\
-        : {\n      \"type\": \"object\",\n      \"properties\": {\n        \"mincha\": {\
-        \ \"type\": \"array\", \"items\": { \"type\": \"string\" } },\n        \"maariv\"\
-        : { \"type\": \"array\", \"items\": { \"type\": \"string\" } }\n      },\n     \
-        \ \"required\": [\"mincha\", \"maariv\"]\n    }\n  },\n  \"required\": [\"erev_shabbat\"\
-        , \"shabbat\", \"regular_day\"]\n}"
+      structure: "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"erev_shabbat\":
+        {\n      \"type\": \"object\",\n      \"properties\": {\n        \"kabbalat_shabbat\":
+        { \"type\": \"array\", \"items\": { \"type\": \"string\" } }\n      },\n      \"required\":
+        [\"kabbalat_shabbat\"]\n    },\n    \"shabbat\": {\n      \"type\": \"object\",\n
+        \     \"properties\": {\n        \"shacharit\": { \"type\": \"array\", \"items\":
+        { \"type\": \"string\" } },\n        \"mincha_gedola\": { \"type\": \"array\",
+        \"items\": { \"type\": \"string\" } },\n        \"mincha\": { \"type\": \"array\",
+        \"items\": { \"type\": \"string\" } },\n        \"maariv\": { \"type\": \"array\",
+        \"items\": { \"type\": \"string\" } }\n      },\n      \"required\": [\"shacharit\",
+        \"mincha_gedola\", \"mincha\", \"maariv\"]\n    },\n    \"regular_day\": {\n
+        \     \"type\": \"object\",\n      \"properties\": {\n        \"mincha\":
+        { \"type\": \"array\", \"items\": { \"type\": \"string\" } },\n        \"maariv\":
+        { \"type\": \"array\", \"items\": { \"type\": \"string\" } }\n      },\n      \"required\":
+        [\"mincha\", \"maariv\"]\n    }\n  },\n  \"required\": [\"erev_shabbat\",
+        \"shabbat\", \"regular_day\"]\n}"
     response_variable: llm_response
   - variables:
       sched: '{{ llm_response.structured_response }}'
       success_list: "{%- set ns = namespace(items=[]) -%} {%- set mapping = [\n  {'day':
         'erev_shabbat', 'pray': 'kabbalat_shabbat', 'name': 'Erev Shabbat Kabbalat
-        Shabbat'},\n  {'day': 'shabbat', 'pray': 'shacharit', 'name': 'Shabbat Shacharit'},\n  {'day': 'shabbat',
-        'pray': 'mincha_gedola', 'name': 'Shabbat Mincha Gedola'},\n  {'day': 'shabbat',
-        'pray': 'mincha', 'name': 'Shabbat Mincha'},\n  {'day': 'shabbat', 'pray':
-        'maariv', 'name': 'Shabbat Maariv'},\n  {'day': 'regular_day', 'pray': 'mincha',
-        'name': 'Weekday Mincha'},\n  {'day': 'regular_day', 'pray': 'maariv', 'name':
-        'Weekday Maariv'}\n] -%} {%- for item in mapping -%}\n  {%- if sched[item.day]
-        is defined and sched[item.day][item.pray] is defined and sched[item.day][item.pray]
-        | count > 0 -%}\n    {%- set ns.items = ns.items + [item.name ~ ': ' ~ sched[item.day][item.pray][0]]
-        -%}\n  {%- endif -%}\n{%- endfor -%} {{ ns.items | join('\\n') }}"
+        Shabbat'},\n  {'day': 'shabbat', 'pray': 'shacharit', 'name': 'Shabbat Shacharit'},\n
+        \ {'day': 'shabbat', 'pray': 'mincha_gedola', 'name': 'Shabbat Mincha Gedola'},\n
+        \ {'day': 'shabbat', 'pray': 'mincha', 'name': 'Shabbat Mincha'},\n  {'day':
+        'shabbat', 'pray': 'maariv', 'name': 'Shabbat Maariv'},\n  {'day': 'regular_day',
+        'pray': 'mincha', 'name': 'Weekday Mincha'},\n  {'day': 'regular_day', 'pray':
+        'maariv', 'name': 'Weekday Maariv'}\n] -%} {%- for item in mapping -%}\n  {%-
+        if sched[item.day] is defined and sched[item.day][item.pray] is defined and
+        sched[item.day][item.pray] | count > 0 -%}\n    {%- set ns.items = ns.items
+        + [item.name ~ ': ' ~ sched[item.day][item.pray][0]] -%}\n  {%- endif -%}\n{%-
+        endfor -%} {{ ns.items | join('\\n') }}"
   - repeat:
       for_each:
       - day: erev_shabbat
@@ -5182,7 +5190,7 @@
   triggers:
   - trigger: time
     at:
-      entity_id: input_datetime.erev_shabbat_kabbalat
+      entity_id: input_datetime.shabbat_kabalat_shabbat
       offset: -00:10:00
     id: מנחה וקבלת שבת_shabbat
   - trigger: time
@@ -5220,14 +5228,30 @@
     - conditions:
       - condition: template
         value_template: '{{ trigger.id.endswith(''_shabbat'') }}'
-      - condition: state
-        entity_id: input_select.mode
-        state:
-        - Shabbat
-        for:
-          hours: 2
-          minutes: 0
-          seconds: 0
+      - condition: or
+        conditions:
+        - condition: state
+          entity_id: input_select.mode
+          state:
+          - Shabbat
+          for:
+            hours: 2
+            minutes: 0
+            seconds: 0
+        - condition: and
+          conditions:
+          - condition: trigger
+            id: מנחה וקבלת שבת_shabbat
+          - condition: not
+            conditions:
+            - condition: state
+              entity_id: input_select.mode
+              state:
+              - Shabbat
+              for:
+                hours: 2
+                minutes: 0
+                seconds: 0
       sequence:
       - action: chime_tts.say
         target:
@@ -5275,7 +5299,7 @@
     - wed
     - thu
   - alias: Daily schedule - Fri
-    at: '12:00:00'
+    at: '14:05:00'
     trigger: time
     weekday:
     - fri
@@ -5383,9 +5407,6 @@
     - tue
     - wed
     - thu
-  - at: '13:05:00'
-    trigger: time
-    weekday:
     - mon
   - at: '12:00:00'
     id: friday_run
@@ -5493,4 +5514,29 @@
       entity_id: automation.shabbat_1_4_alert_when_oz_time
     data:
       stop_actions: true
+  mode: single
+- id: '1790708110903'
+  alias: Force IEC refresh token
+  description: ''
+  triggers:
+  - trigger: state
+    entity_id:
+    - sensor.iec_access_token_expiry_time
+    to:
+    - unavailable
+    for:
+      hours: 0
+      minutes: 15
+      seconds: 0
+  conditions: []
+  actions:
+  - action: homeassistant.reload_config_entry
+    metadata: {}
+    data:
+      entry_id: 01KCR0TBDJ4GZ67YXVCSZEGERW
+  - delay:
+      hours: 1
+      minutes: 0
+      seconds: 0
+      milliseconds: 0
   mode: single

@@ -1,5 +1,5 @@
 
-erev_shabbat_kabbalat:
+shabbat_kabalat_shabbat:
   name: "Erev Shabbat Mincha & Kabbalat Shabbat"
   has_date: false
   has_time: true

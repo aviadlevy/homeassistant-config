@@ -340,28 +340,27 @@ mashov_live_dashboard_bubble_card:
       - person.noga
       - person.home
       - person.yair
+      overwrite: true
       s1_name: יאיר
       s1_label: ד'4
-      s1_accent:
-      - 0
-      - 255
-      - 255
+      s1_person: person.yair
       s1_homework: sensor.mashov_yyr_lvy_g4_homework
       s1_behavior: sensor.mashov_yyr_lvy_g4_behavior
       s1_grades: sensor.mashov_yyr_lvy_g4_grades
+      s1_next_school_day: true
       s1_timetable: sensor.mashov_yyr_lvy_g4_timetable
       s1_holidays: sensor.mashov_holidays_mashov_holidays
       s1_calendar: calendar.mashov_holidays_mashov_holidays_calendar
       s2_name: אילה
-      s2_label: א'1
+      s2_label: א'2
       s2_accent:
       - 255
       - 0
       - 255
-      s2_homework: sensor.mashov_ylh_lvy_2_mashov_ylh_lvy_2_homework
       s2_behavior: sensor.mashov_ylh_lvy_2_mashov_ylh_lvy_2_behavior
+      s2_homework: sensor.mashov_ylh_lvy_2_mashov_ylh_lvy_2_homework
       s2_grades: sensor.mashov_ylh_lvy_2_mashov_ylh_lvy_2_grades
+      s2_next_school_day: true
       s2_timetable: sensor.mashov_ylh_lvy_2_mashov_ylh_lvy_2_timetable
       s2_holidays: sensor.mashov_holidays_mashov_holidays
       s2_calendar: calendar.mashov_holidays_mashov_holidays_calendar
-      overwrite: false
