@@ -1,0 +1,41 @@
+# Which room each phone is in, for history: the raw ESPresense sensors update their distance every few seconds
+# (~12k recorder rows/day each), so they are excluded in recorder.yaml and these room-only copies are recorded instead.
+# A room must hold 10 s before it counts, which hides the short bounces between neighbouring rooms.
+
+template:
+  - triggers:
+      - trigger: state
+        entity_id: sensor.aviad_phone_ibeacon
+        to: ~  # room changes only, not the distance attribute
+        for: "00:00:10"
+      - trigger: homeassistant
+        event: start
+    sensor:
+      - name: Aviad room
+        unique_id: aviad_room
+        icon: mdi:map-marker-radius
+        state: "{{ states('sensor.aviad_phone_ibeacon') }}"
+  - triggers:
+      - trigger: state
+        entity_id: sensor.yair_phone_ibeacon
+        to: ~
+        for: "00:00:10"
+      - trigger: homeassistant
+        event: start
+    sensor:
+      - name: Yair room
+        unique_id: yair_room
+        icon: mdi:map-marker-radius
+        state: "{{ states('sensor.yair_phone_ibeacon') }}"
+  - triggers:
+      - trigger: state
+        entity_id: sensor.noga_phone_ibeacon
+        to: ~
+        for: "00:00:10"
+      - trigger: homeassistant
+        event: start
+    sensor:
+      - name: Noga room
+        unique_id: noga_room
+        icon: mdi:map-marker-radius
+        state: "{{ states('sensor.noga_phone_ibeacon') }}"

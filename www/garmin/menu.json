@@ -17,7 +17,7 @@
         {
           "name": "Aviad",
           "type": "info",
-          "content": "{% set p_status = states('person.aviad') %}{% set room = states('sensor.aviad_phone_ibeacon') %}{% if p_status == 'home' and room != 'not_home' %}📍 {{ room | replace('_', ' ') | title }}{% elif p_status == 'home' %}🏠 Home{% elif p_status == 'not_home' %}📍 Away{% else %}{{ p_status }}{% endif %}"
+          "content": "{% set p_status = states('person.aviad') %}{% set room = states('sensor.aviad_room') %}{% if p_status == 'home' and room != 'not_home' %}📍 {{ room | replace('_', ' ') | title }}{% elif p_status == 'home' %}🏠 Home{% elif p_status == 'not_home' %}📍 Away{% else %}{{ p_status }}{% endif %}"
         },
         {
           "name": "Noga",

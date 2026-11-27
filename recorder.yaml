@@ -14,6 +14,8 @@ exclude:
     - binary_sensor.*_occupancy_sensor_motion
     - binary_sensor.espresense_*_motion
     - sensor.mashov_*_*
+    # phone room sensors: distance updates every few seconds; the room history lives in sensor.*_room
+    - sensor.*_phone_ibeacon
     # ESPresense diagnostics; also catches MAC-named nodes (espresense_54075b_*)
     - binary_sensor.espresense_*_connectivity
     - sensor.espresense_*_uptime
