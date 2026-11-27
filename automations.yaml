@@ -1727,16 +1727,26 @@
       - switch.wled_kitchen_sync_receive
     enabled: false
   - data:
-      effect: '{{ state_attr("light.wled_backlight_tv", "effect_list")[1:118] | reject("equalto",
-        "RSVD") | list | random }}'
+      effect: '{{ ["Breathe", "Colorloop", "Rainbow", "Fade", "Aurora", "Gradient",
+        "Tri Fade", "Oscillate", "Pride 2015", "Palette", "Colorwaves", "Fill Noise",
+        "Noise 1", "Noise 2", "Noise 3", "Noise 4", "Colortwinkles", "Lake", "Twinklefox",
+        "Pacifica", "Phased", "Noise Pal", "Sine", "Phased Noise", "Flow", "Dancing
+        Shadows", "Blends", "Dynamic Smooth", "Color Clouds", "Slow Transition"] | select("in",
+        state_attr("light.wled_backlight_tv", "effect_list")) | list | random }}'
     target:
       entity_id: light.wled_backlight_tv
     action: light.turn_on
   - target:
       entity_id: select.wled_backlight_tv_color_palette
     data:
-      option: '{{ state_attr(''select.wled_backlight_tv_color_palette'', ''options'')
-        | random }}'
+      option: '{{ ["Analogous", "Atlantica", "Aurora", "Aurora 2", "Autumn", "Beach",
+        "Beech", "Breeze", "Cloud", "Cyane", "Drywet", "Fairy Reaf", "Forest", "Grintage",
+        "Hult", "Hult 64", "Icefire", "Landscape", "Lava", "Light Pink", "Magenta", "Magred",
+        "Ocean", "Orange & Teal", "Orangery", "Pastel", "Pink Candy", "Rainbow", "Red
+        Shift", "Red Tide", "Retro Clown", "Rewhi", "Rivendell", "Sakura", "Semi Blue",
+        "Sherbet", "Sunset", "Sunset 2", "Temperature", "Tiamat", "Vintage", "Yelblu",
+        "Yellowout", "Yelmag"] | select("in", state_attr("select.wled_backlight_tv_color_palette",
+        "options")) | list | random }}'
     action: select.select_option
   - wait_for_trigger:
     - entity_id:
