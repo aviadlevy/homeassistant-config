@@ -9,6 +9,9 @@
 !www
 !www/garmin
 !www/garmin/*.json
+!www/shabbat_display
+!www/shabbat_display/*.js
+!www/shabbat_display/*.mjs
 # Specific script
 !sonarr_mgmt
 !sonarr_mgmt/*
