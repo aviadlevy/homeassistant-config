@@ -1,5 +1,5 @@
 # Kids TV time: a daily allowance for video apps on the living-room TV, with a lock instead of power-off.
-# Counts SmartTube, Netflix, freeTV, Wholphin and casting; HDMI, the launcher and add-ons never count or lock.
+# Counts SmartTube, Netflix, freeTV, Wholphin and casting before 20:00; HDMI, the launcher and add-ons never count or lock.
 # Allowance, free time and the manual lock live in a trigger-based sensor that only parent commands change
 # (event kids_tv_cmd, fired by the scripts below or the phone buttons), so no dashboard user can edit them.
 
@@ -58,9 +58,10 @@ template:
           {{ until not in [none, ''] and as_datetime(until) > now() }}
       - name: Kids TV watching
         unique_id: kids_tv_watching
+        # From 20:00 the TV is usually the parents', so it doesn't count (now() re-renders this every minute).
         state: >
           {% set apps = ['org.smarttube.beta', 'com.netflix.ninja', 'tv.freetv.androidtv', 'com.github.damontecres.wholphin'] %}
-          {{ is_state('binary_sensor.kids_tv_free', 'off') and (
+          {{ now().hour < 20 and is_state('binary_sensor.kids_tv_free', 'off') and (
                (is_state('media_player.mitv', 'on') and state_attr('media_player.mitv', 'app_id') in apps)
                or states('media_player.mitv_2') in ['playing', 'paused', 'buffering']) }}
       - name: Kids TV locked

@@ -172,7 +172,7 @@
         {
           "name": "Heater Time",
           "type": "info",
-          "content": "⏳ {{ states('sensor.switcher_home_remaining_time') }}"
+          "content": "⏳ {{ time_until(states('sensor.bathroom_home_shutdown_time') | as_datetime(None)) if has_value('sensor.bathroom_home_shutdown_time') else 'Off' }}"
         }
       ]
     },
