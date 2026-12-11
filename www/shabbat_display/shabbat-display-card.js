@@ -365,10 +365,10 @@ const CSS = `
 .sky .drop{stroke:#8fb3ff;stroke-opacity:.55;stroke-width:1.4;stroke-linecap:round;animation:drop .9s linear infinite}
 @keyframes drop{from{transform:translateY(-14px);opacity:0}30%{opacity:1}to{transform:translateY(44px);opacity:0}}
 .hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(16px,4vw,56px);align-items:end;border-bottom:1px solid var(--faint);padding-bottom:clamp(10px,2vh,22px)}
-.hero .now{display:flex;flex-wrap:wrap;align-items:flex-end;gap:clamp(16px,3vw,40px)}
+.hero .now{display:flex;align-items:flex-end;gap:clamp(16px,3vw,40px)}
 .clock{font:300 clamp(64px,13vw,168px)/.9 "Frank Ruhl Libre",serif;color:var(--hi);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .next{font-size:clamp(20px,2.6vw,34px);color:var(--hi)}
-.next .soon{font:500 clamp(30px,4vw,56px)/1.1 "Frank Ruhl Libre",serif;color:var(--cdl)}
+.next .soon{color:var(--cdl);font-weight:600}
 .next .soon b{color:var(--cdl);font-variant-numeric:tabular-nums}
 .next b{font-weight:600;color:var(--acc);white-space:nowrap}
 .date{font-size:clamp(16px,1.8vw,24px);line-height:1.4;margin-bottom:clamp(8px,1.5vh,16px)}
