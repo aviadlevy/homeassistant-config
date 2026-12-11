@@ -223,7 +223,7 @@ class ShabbatDisplayCard extends HTMLElement {
     main.innerHTML = `
       <div class="hero">
         <div class="now"><div class="clock">${hm(now)}</div>
-        <div><div class="date">${now.toLocaleDateString('he-IL', { weekday: 'long' })}, ${esc(this._v(E.hebDate) || '')} · ${now.toLocaleDateString('he-IL', { day: 'numeric', month: 'long', year: 'numeric' })}</div><div class="next">${greet}${this._nextLine(now, m)}</div><div class="rot">${esc(this._rotating())}</div></div></div>
+        <div><div class="date">${now.toLocaleDateString('he-IL', { weekday: 'long' })} · ${esc(this._v(E.hebDate) || '')} · ${now.toLocaleDateString('he-IL', { day: 'numeric', month: 'long', year: 'numeric' })}</div><div class="next">${greet}${this._nextLine(now, m)}</div><div class="rot">${esc(this._rotating())}</div></div></div>
         ${this._sky(now)}
       </div>
       <div class="cols">
