@@ -92,4 +92,12 @@ const els = {}; const el = (k) => (els[k] ||= { classList: { toggle() {} }, inne
 c = card({ 'sensor.oref_alert': st('pre_alert'), 'timer.oref_all_clear': st('active', { finishes_at: '2026-12-11T15:05:00+02:00' }) });
 c._el = (sel) => el(sel); c._renderOref(new Date('2026-12-11T15:02:00+02:00'));
 assert.ok(els['.band'].className.includes('pre') && !els['.band'].className.includes('green'));
+// photo: nothing without photos; with photos the same img element is reused and switches every 10 minutes
+c = card(); const slot = { kids: [], appendChild(n) { this.kids.push(n); } };
+c._el = () => slot; c._placePhoto(new Date('2026-12-11T15:00:00+02:00')); assert.equal(slot.kids.length, 0);
+globalThis.document = { createElement: () => ({ style: {} }) };
+globalThis.window.shabbatDisplayPhotos = ['data:a', 'data:b'];
+c._placePhoto(new Date('2026-12-11T15:00:00+02:00')); const first = c._img.src;
+c._placePhoto(new Date('2026-12-11T15:10:00+02:00'));
+assert.ok(slot.kids[0] === slot.kids[1] && first !== c._img.src && !c._img.style.transform.includes('NaN'));
 console.log('ok');

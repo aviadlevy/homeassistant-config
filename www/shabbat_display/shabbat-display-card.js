@@ -227,7 +227,7 @@ class ShabbatDisplayCard extends HTMLElement {
         ${this._sky(now)}
       </div>
       <div class="cols">
-        <ul class="times">${block('ליל שבת', m.friday)}${block('יום שבת', m.saturday)}</ul>
+        <div class="left"><ul class="times">${block('ליל שבת', m.friday)}${block('יום שבת', m.saturday)}</ul><div class="photo-slot"></div></div>
         <div class="house">
           <div><div class="lbl">התאורה עכשיו</div><div class="big">${esc(m.inShabbat && m.cur ? m.cur.n : 'חול')}</div></div>
           ${ns ? `<div><div class="lbl">הסצנה הבאה</div><div class="next">${esc(ns.n)}${ns.k ? ` <span class="muted">(${esc(ns.k)})</span>` : ''} <b>בעוד ${left(ns.t - now)}</b></div><div class="bar"><i style="width:${pct.toFixed(1)}%"></i></div></div>` : ''}
@@ -237,6 +237,20 @@ class ShabbatDisplayCard extends HTMLElement {
         </div>
       </div>
       <div class="strip">${this._alerts()}</div>`;
+    this._placePhoto(now);
+  }
+
+  // family drawings come from a separate private resource that sets window.shabbatDisplayPhotos (data URIs)
+  _placePhoto(now) {
+    const slot = this._el('.photo-slot'), photos = window.shabbatDisplayPhotos || [];
+    if (!slot || !photos.length) return;
+    // shortcut: a hard switch every 10 minutes; add a crossfade once there are several photos
+    const i = Math.floor(now / (10 * MIN)) % photos.length;
+    if (!this._img) { this._img = document.createElement('img'); this._img.alt = ''; }
+    if (this._imgIdx !== i) { this._img.src = photos[i]; this._imgIdx = i; }
+    const t = now.getTime() / MIN; // very slow drift and breathing zoom, against burn-in
+    this._img.style.transform = `translate(${(10 * Math.sin(t / 9)).toFixed(1)}px,${(8 * Math.cos(t / 13)).toFixed(1)}px) scale(${(1.02 + 0.02 * Math.sin(t / 17)).toFixed(3)})`;
+    slot.appendChild(this._img); // the same element is moved back in after each redraw, so it is decoded once
   }
 
   // sky: sun on a day arc, moon (with its phase) on a night arc, clouds and rain from the weather
@@ -375,6 +389,9 @@ const CSS = `
 .rot{font-size:clamp(16px,1.8vw,22px);min-height:1.5em}
 .cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(16px,4vw,56px);overflow:hidden}
 ul{list-style:none;margin:0;padding:0}
+.left{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(16px,3vw,48px);min-height:0;overflow:hidden}
+.photo-slot{display:flex;align-items:center;justify-content:center;min-height:0;overflow:hidden}
+.photo-slot img{max-width:100%;max-height:100%;object-fit:contain;opacity:.9;transition:transform 2s linear}
 .times{display:grid;align-content:start;gap:0;overflow:hidden}
 .times li{position:relative;display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:14px;align-items:baseline;padding:6px 0;padding-inline-start:26px;font-size:clamp(16px,1.7vw,22px)}
 .times li::before{content:'';position:absolute;inset-inline-start:6px;top:0;bottom:0;width:3px;background:var(--faint)}
