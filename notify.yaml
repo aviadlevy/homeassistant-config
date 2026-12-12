@@ -3,12 +3,3 @@
   services:
     - service: mobile_app_aviad_phone
     - service: mobile_app_noga_phone
-
-- platform: telegram
-  name: "Home Assistant Telegram"
-  chat_id: !secret telgram_levy_group_chat_id
-
-
-- platform: telegram
-  name: "Home Assistant Direct Telegram"
-  chat_id: !secret telegram_chat_id

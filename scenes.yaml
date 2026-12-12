@@ -566,23 +566,60 @@
   name: Shabbat 2 Goodnight
   entities:
     light.living_room_lights:
+      supported_color_modes:
+      - onoff
+      color_mode:
       entity_id:
       - light.living_room_door_large
       - light.living_room_door_small
       - light.living_room_window_large
       - light.living_room_window_small
-      icon: mdi:lightbulb-group
       friendly_name: Living Room Lights
+      supported_features: 8
       state: 'off'
     light.kitchen_switch:
-      friendly_name: Kitchen Switch תאורה
+      supported_color_modes:
+      - onoff
+      color_mode:
+      off_with_transition: false
+      off_brightness:
+      friendly_name: Kitchen Switch
+      supported_features: 8
       state: 'off'
     light.bed_led_strip:
+      min_color_temp_kelvin: 2202
+      max_color_temp_kelvin: 4000
+      supported_color_modes:
+      - color_temp
+      - xy
+      color_mode:
+      brightness:
+      color_temp_kelvin:
+      hs_color:
+      rgb_color:
+      xy_color:
+      off_with_transition: false
+      off_brightness: 178
       icon: mdi:led-strip-variant
       friendly_name: Bed Led Strip
+      supported_features: 40
       state: 'off'
     light.balcony_bulb:
-      friendly_name: Balcony Bulb Light
+      min_color_temp_kelvin: 1000
+      max_color_temp_kelvin: 6535
+      supported_color_modes:
+      - color_temp
+      - xy
+      color_mode:
+      brightness:
+      color_temp_kelvin:
+      hs_color:
+      rgb_color:
+      xy_color:
+      off_with_transition: false
+      off_brightness: 254
+      friendly_name: Balcony Bulb
+      supported_features: 40
       state: 'off'
     light.bedroom_light:
       supported_color_modes:
@@ -606,17 +643,283 @@
       supported_features: 0
       state: 'off'
     light.kids_light:
-      friendly_name: Kids Light
+      supported_color_modes:
+      - onoff
+      color_mode:
+      friendly_name: Light
+      supported_features: 0
       state: 'off'
     light.parent_bathroom_bulb:
+      min_color_temp_kelvin: 2000
+      max_color_temp_kelvin: 6535
+      supported_color_modes:
+      - color_temp
+      - xy
+      color_mode: color_temp
+      brightness: 44
+      color_temp_kelvin: 2000
+      hs_color:
+      - 30.601
+      - 94.547
+      rgb_color:
+      - 255
+      - 137
+      - 14
+      xy_color:
+      - 0.598
+      - 0.383
+      off_with_transition: false
+      off_brightness:
+      friendly_name: Parent Bathroom Bulb
+      supported_features: 40
       state: 'on'
     light.bathroom_bulb:
-      friendly_name: Bathroom Bulb Light
+      min_color_temp_kelvin: 2000
+      max_color_temp_kelvin: 6535
+      supported_color_modes:
+      - color_temp
+      - xy
+      color_mode: color_temp
+      brightness: 44
+      color_temp_kelvin: 2000
+      hs_color:
+      - 30.601
+      - 94.547
+      rgb_color:
+      - 255
+      - 137
+      - 14
+      xy_color:
+      - 0.598
+      - 0.383
+      off_with_transition: false
+      off_brightness:
+      friendly_name: Bathroom Bulb
+      supported_features: 40
       state: 'on'
     switch.smart_plug_kids_bedroom:
       friendly_name: Smart Plug Kids Bedroom
       state: 'on'
     light.wled_kitchen:
+      effect_list:
+      - Solid
+      - Blink
+      - Breathe
+      - Wipe
+      - Wipe Random
+      - Random Colors
+      - Sweep
+      - Dynamic
+      - Colorloop
+      - Rainbow
+      - Scan
+      - Scan Dual
+      - Fade
+      - Theater
+      - Theater Rainbow
+      - Running
+      - Saw
+      - Twinkle
+      - Dissolve
+      - Dissolve Rnd
+      - Sparkle
+      - Sparkle Dark
+      - Sparkle+
+      - Strobe
+      - Strobe Rainbow
+      - Strobe Mega
+      - Blink Rainbow
+      - Android
+      - Chase
+      - Chase Random
+      - Chase Rainbow
+      - Chase Flash
+      - Chase Flash Rnd
+      - Rainbow Runner
+      - Colorful
+      - Traffic Light
+      - Sweep Random
+      - Chase 2
+      - Aurora
+      - Stream
+      - Scanner
+      - Lighthouse
+      - Fireworks
+      - Rain
+      - Tetrix
+      - Fire Flicker
+      - Gradient
+      - Loading
+      - Rolling Balls
+      - Fairy
+      - Two Dots
+      - Fairytwinkle
+      - Running Dual
+      - Image
+      - Chase 3
+      - Tri Wipe
+      - Tri Fade
+      - Lightning
+      - ICU
+      - Multi Comet
+      - Scanner Dual
+      - Stream 2
+      - Oscillate
+      - Pride 2015
+      - Juggle
+      - Palette
+      - Fire 2012
+      - Colorwaves
+      - Bpm
+      - Fill Noise
+      - Noise 1
+      - Noise 2
+      - Noise 3
+      - Noise 4
+      - Colortwinkles
+      - Lake
+      - Meteor
+      - Copy Segment
+      - Railway
+      - Ripple
+      - Twinklefox
+      - Twinklecat
+      - Halloween Eyes
+      - Solid Pattern
+      - Solid Pattern Tri
+      - Spots
+      - Spots Fade
+      - Glitter
+      - Candle
+      - Fireworks Starburst
+      - Fireworks 1D
+      - Bouncing Balls
+      - Sinelon
+      - Sinelon Dual
+      - Sinelon Rainbow
+      - Popcorn
+      - Drip
+      - Plasma
+      - Percent
+      - Ripple Rainbow
+      - Heartbeat
+      - Pacifica
+      - Candle Multi
+      - Solid Glitter
+      - Sunrise
+      - Phased
+      - Twinkleup
+      - Noise Pal
+      - Sine
+      - Phased Noise
+      - Flow
+      - Chunchun
+      - Dancing Shadows
+      - Washing Machine
+      - Rotozoomer
+      - Blends
+      - TV Simulator
+      - Dynamic Smooth
+      - Spaceships
+      - Crazy Bees
+      - Ghost Rider
+      - Blobs
+      - Scrolling Text
+      - Drift Rose
+      - Distortion Waves
+      - Soap
+      - Octopus
+      - Waving Cell
+      - Pixels
+      - Pixelwave
+      - Juggles
+      - Matripix
+      - Gravimeter
+      - Plasmoid
+      - Puddles
+      - Midnoise
+      - Noisemeter
+      - Freqwave
+      - Freqmatrix
+      - GEQ
+      - Waterfall
+      - Freqpixels
+      - Noisefire
+      - Puddlepeak
+      - Noisemove
+      - Noise2D
+      - Perlin Move
+      - Ripple Peak
+      - Firenoise
+      - Squared Swirl
+      - PacMan
+      - DNA
+      - Matrix
+      - Metaballs
+      - Freqmap
+      - Gravcenter
+      - Gravcentric
+      - Gravfreq
+      - DJ Light
+      - Funky Plank
+      - Shimmer
+      - Pulser
+      - Blurz
+      - Drift
+      - Waverly
+      - Sun Radiation
+      - Colored Bursts
+      - Julia
+      - Game Of Life
+      - Tartan
+      - Polar Lights
+      - Swirl
+      - Lissajous
+      - Frizzles
+      - Plasma Ball
+      - Flow Stripe
+      - Hiphotic
+      - Sindots
+      - DNA Spiral
+      - Black Hole
+      - Wavesins
+      - Rocktaves
+      - Akemi
+      - PS Volcano
+      - PS Fire
+      - PS Fireworks
+      - PS Vortex
+      - PS Fuzzy Noise
+      - PS Ballpit
+      - PS Box
+      - PS Attractor
+      - PS Impact
+      - PS Waterfall
+      - PS Spray
+      - PS GEQ 2D
+      - PS GEQ Nova
+      - PS Ghost Rider
+      - PS Blobs
+      - PS DripDrop
+      - PS Pinball
+      - PS Dancing Shadows
+      - PS Fireworks 1D
+      - PS Sparkler
+      - PS Hourglass
+      - PS Spray 1D
+      - PS 1D Balance
+      - PS Chase
+      - PS Starburst
+      - PS GEQ 1D
+      - PS Fire 1D
+      - PS Sonic Stream
+      - PS Sonic Boom
+      - PS Springy
+      - PS Galaxy
+      - Color Clouds
+      - Slow Transition
+      supported_color_modes:
+      - rgb
       effect: Solid
       color_mode: rgb
       brightness: 38
@@ -631,7 +934,25 @@
       - 0.326
       - 0.333
       friendly_name: WLED Kitchen
+      supported_features: 36
       state: 'on'
+    light.closet_bulb:
+      min_color_temp_kelvin: 2000
+      max_color_temp_kelvin: 6535
+      supported_color_modes:
+      - color_temp
+      - xy
+      color_mode:
+      brightness:
+      color_temp_kelvin:
+      hs_color:
+      rgb_color:
+      xy_color:
+      off_with_transition: false
+      off_brightness: 45
+      friendly_name: Closet Bulb
+      supported_features: 40
+      state: 'off'
   metadata:
     light.living_room_lights:
       entity_only: true
@@ -656,6 +977,8 @@
     switch.smart_plug_kids_bedroom:
       entity_only: true
     light.wled_kitchen:
+      entity_only: true
+    light.closet_bulb:
       entity_only: true
 - id: shabbat_morning_cloud
   name: Shabbat 3 Morning Cloudy
