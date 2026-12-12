@@ -258,6 +258,9 @@
           entity_id: input_boolean.delay_shabbat
         enabled: true
         action: input_boolean.turn_off
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.shabbat_automation_failed
     default: []
   mode: single
 - id: mode_changer_away
@@ -1044,6 +1047,9 @@
               data:
                 title: אוטומציית שבת נתקעה
                 message: ' '
+            - action: input_boolean.turn_on
+              target:
+                entity_id: input_boolean.shabbat_automation_failed
           alias: Activate Evening Scene with Retry
         - data: {}
           target:
@@ -1071,6 +1077,9 @@
             data:
               title: אוטומציית שבת נתקעה
               message: ' '
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.shabbat_automation_failed
         alias: Activate Goodnight Scene with Retry
     - conditions:
       - condition: trigger
@@ -1103,6 +1112,9 @@
               data:
                 title: אוטומציית שבת נתקעה
                 message: ' '
+            - action: input_boolean.turn_on
+              target:
+                entity_id: input_boolean.shabbat_automation_failed
           alias: Activate Cloudy Morning Scene with Retry
         else:
         - action: retry.actions
@@ -1118,6 +1130,9 @@
               data:
                 title: אוטומציית שבת נתקעה
                 message: ' '
+            - action: input_boolean.turn_on
+              target:
+                entity_id: input_boolean.shabbat_automation_failed
           alias: Activate Morning Scene with Retry
     - conditions:
       - condition: trigger
@@ -1150,6 +1165,9 @@
               data:
                 title: אוטומציית שבת נתקעה
                 message: ' '
+            - action: input_boolean.turn_on
+              target:
+                entity_id: input_boolean.shabbat_automation_failed
           alias: Activate Cloudy Morning Meal Scene with Retry
     - conditions:
       - condition: trigger
@@ -1178,6 +1196,9 @@
             data:
               title: אוטומציית שבת נתקעה
               message: ' '
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.shabbat_automation_failed
         alias: Activate Day Scene with Retry
     - conditions:
       - condition: trigger
@@ -1196,6 +1217,9 @@
             data:
               title: אוטומציית שבת נתקעה
               message: ' '
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.shabbat_automation_failed
         alias: Activate Sunset Scene with Retry
     default: []
   mode: queued
@@ -5096,28 +5120,6 @@
       response_format: json
       description_field: description
       provider: 01KM8Z96X8HN4QYFR9YHBNF2Q3
-      message: "Extract prayer times from the image into a JSON object. Pay strict
-        attention to horizontal row alignment between the times on the left and the
-        Hebrew text on the right.\n\n### 1. Strict Extraction Rules & Row Alignment\n*
-        **\"erev_shabbat\"**: Use times from the \"ערב שבת\" section only.\n    *
-        **kabbalat_shabbat**: Extract ONLY the time aligned with \"מנחה וקבלת שבת\".
-        WARNING: Do NOT use the plain \"מנחה\" (early mincha) or \"הדלקת נרות\" (candle
-        lighting), which are above it.\n* **\"shabbat\"**: Use times from the \"שבת\"
-        section only.\n    * **shacharit**: Extract ONLY the time aligned with \"שחרית
-        מניין ב'\" (Minyan B).\n    * **mincha_gedola**: Extract the time aligned
-        with \"מנחה גדולה\".\n    * **mincha**: Extract the time aligned with the
-        exact word \"מנחה\". WARNING: Do NOT use the time for \"דף יומי\" which is
-        directly above it.\n    * **maariv**: Extract ONLY the time aligned with \"צאת
-        השבת, ערבית\". WARNING: Do NOT use the time for any \"ערבית (...)\" row (the
-        word in parentheses changes weekly) which is directly above it.\n* **\"regular_day\"**:
-        Use times from the \"מנחה וערבית\" subsection of the \"במשך השבוע\" section
-        only. Ignore its \"שחרית\" subsection.\n    * **mincha**: Extract the time
-        aligned with the exact word \"מנחה\". WARNING: Do NOT use the time for \"מנחה
-        גדולה\" or \"דף יומי\".\n    * **maariv**: Extract ONLY the time aligned with
-        \"ערבית א'\".\n* **Skip Entirely**: Daf Yomi (דף יומי), classes (שיעור), Tehillim,
-        and every other \"ערב שבת\" row.\n\n### 2. Key Mapping\n* מנחה וקבלת שבת ->
-        `\"kabbalat_shabbat\"`\n* שחרית -> `\"shacharit\"`\n* מנחה גדולה -> `\"mincha_gedola\"`\n*
-        מנחה -> `\"mincha\"`\n* ערבית -> `\"maariv\"`"
       image_file: '{{ file_path.file_path }}'
       title_field: title
       structure: "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"erev_shabbat\":
@@ -5135,6 +5137,117 @@
         { \"type\": \"array\", \"items\": { \"type\": \"string\" } }\n      },\n      \"required\":
         [\"mincha\", \"maariv\"]\n    }\n  },\n  \"required\": [\"erev_shabbat\",
         \"shabbat\", \"regular_day\"]\n}"
+      message: 'Extract prayer times from the Hebrew synagogue schedule image into
+        the provided JSON schema.
+
+
+        Times are generally printed in the LEFT column, and descriptions in the RIGHT
+        column.
+
+
+        1. Critical extraction rules
+
+
+        For every requested prayer:
+
+
+        1. Identify the exact Hebrew description first.
+
+        2. Locate its visual row.
+
+        3. Extract the time(s) horizontally aligned with that description.
+
+        4. Verify that each time belongs to that row, not a neighboring entry.
+
+
+        IMPORTANT:
+
+
+        - This is a visual row-matching task, not just text extraction.
+
+        - Do not associate times based on reading order or proximity.
+
+        - Descriptions may span multiple lines.
+
+        - Multiple times may appear on the same row. Extract ALL of them.
+
+        - Layout, row order, spacing, and number of entries may change between schedules.
+
+        - Never assume fixed positions, expected times, or reuse previous values.
+
+        - If identification or alignment is uncertain, return an empty array rather
+        than guessing.
+
+
+        2. Fields to extract
+
+
+        Erev Shabbat (ערב שבת)
+
+
+        - kabbalat_shabbat: מנחה וקבלת שבת ONLY.
+
+        - Exclude מנחה and הדלקת נרות.
+
+
+        Shabbat (שבת)
+
+
+        - shacharit: שחרית מניין ב׳ ONLY. Exclude מניין א׳, דף יומי and תפילת ילדים.
+
+        - mincha_gedola: מנחה גדולה. Extract ALL aligned times, including multiple
+        side-by-side times. Exclude שיעור לנשים.
+
+        - mincha: The standalone מנחה entry. Exclude מנחה גדולה and שיעורים.
+
+        - maariv: צאת השבת, ערבית ONLY. Exclude other ערבית entries, including those
+        with parenthetical descriptions.
+
+
+        Regular weekdays (במשך השבוע)
+
+
+        Look ONLY inside the מנחה וערבית subsection. Ignore the שחרית subsection.
+
+
+        - mincha: Standalone מנחה. Exclude מנחה גדולה and דף יומי.
+
+        - maariv: ערבית א׳ ONLY. Exclude ערבית ב׳, ערבית ג׳ and דף יומי.
+
+
+        3. Output requirements
+
+
+        - Return ONLY valid JSON matching the provided schema.
+
+        - Times must be strings in HH:MM 24-hour format.
+
+        - Preserve times exactly as printed. Do not calculate or modify them.
+
+        - Return arrays containing all matching times.
+
+        - Return empty arrays for missing or uncertain entries.
+
+        - Exclude all unrelated activities, including lectures, Daf Yomi, Tehillim,
+        candle lighting and children''s prayers.
+
+
+        4. Final verification
+
+
+        Before returning JSON, verify that:
+
+
+        - Every time belongs to the correct section.
+
+        - Every time aligns with the exact requested Hebrew description.
+
+        - No neighboring row''s time was accidentally included.
+
+        - No additional times on the same row were missed.
+
+
+        Accuracy over completeness: never guess a prayer time.'
     response_variable: llm_response
   - variables:
       sched: '{{ llm_response.structured_response }}'
@@ -5200,7 +5313,7 @@
   triggers:
   - trigger: time
     at:
-      entity_id: input_datetime.shabbat_kabalat_shabbat
+      entity_id: input_datetime.erev_shabbat_kabbalat
       offset: -00:10:00
     id: מנחה וקבלת שבת_shabbat
   - trigger: time
@@ -5240,14 +5353,20 @@
         value_template: '{{ trigger.id.endswith(''_shabbat'') }}'
       - condition: or
         conditions:
-        - condition: state
-          entity_id: input_select.mode
-          state:
-          - Shabbat
-          for:
-            hours: 2
-            minutes: 0
-            seconds: 0
+        - condition: and
+          conditions:
+          - condition: state
+            entity_id: input_select.mode
+            state:
+            - Shabbat
+            for:
+              hours: 2
+              minutes: 0
+              seconds: 0
+          - condition: not
+            conditions:
+            - condition: trigger
+              id: מנחה וקבלת שבת_shabbat
         - condition: and
           conditions:
           - condition: trigger
@@ -5262,6 +5381,10 @@
                 hours: 2
                 minutes: 0
                 seconds: 0
+          - condition: state
+            entity_id: input_select.mode
+            state:
+            - Shabbat
       sequence:
       - action: chime_tts.say
         target:
@@ -5550,3 +5673,35 @@
       seconds: 0
       milliseconds: 0
   mode: single
+- id: '1796985841753'
+  alias: Pikud HaOref - all clear timer
+  description: Starts the 5-minute all-clear timer (green band on the Shabbat display)
+    when a red alert ends; cancels it if a new alert starts.
+  triggers:
+  - trigger: state
+    entity_id: sensor.oref_alert
+    from: alert
+    to: ok
+    id: ended
+  - trigger: state
+    entity_id: sensor.oref_alert
+    to: alert
+    id: started
+  conditions: []
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id: ended
+      sequence:
+      - action: timer.start
+        target:
+          entity_id: timer.oref_all_clear
+    - conditions:
+      - condition: trigger
+        id: started
+      sequence:
+      - action: timer.cancel
+        target:
+          entity_id: timer.oref_all_clear
+  mode: restart
