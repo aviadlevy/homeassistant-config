@@ -26,9 +26,9 @@ template:
         unique_id: kids_tv_allowance
         unit_of_measurement: min
         icon: mdi:television-classic
-        # Sun-Thu 60, Fri-Sat 120 (weekday(): Fri=4, Sat=5). A missed midnight is caught on start by `day`.
+        # Sun-Thu 90, Fri-Sat 120 (weekday(): Fri=4, Sat=5). A missed midnight is caught on start by `day`.
         state: >
-          {% set budget = 120 if now().weekday() in [4, 5] else 60 %}
+          {% set budget = 120 if now().weekday() in [4, 5] else 90 %}
           {% set prev = this.state | int(budget) %}
           {% set used = states('sensor.kids_tv_used_minutes') | int(0) %}
           {% set cmd = trigger.event.data.cmd if trigger.id == 'cmd' else '' %}
@@ -67,10 +67,14 @@ template:
       - name: Kids TV locked
         unique_id: kids_tv_locked
         # No lock until the allowance has a value: it gets one only on HA's start trigger, after the other templates.
+        # From 20:00 the allowance doesn't apply (the parents' TV); only a manual lock still holds.
+        # The `day` check keeps yesterday's used-up allowance from locking at 00:00, before the midnight reset lands.
         state: >
           {{ states('sensor.kids_tv_allowance') | is_number and (
                state_attr('sensor.kids_tv_allowance', 'manual_lock') | bool(false)
-               or (is_state('binary_sensor.kids_tv_free', 'off') and states('sensor.kids_tv_remaining') | int(1) <= 0)) }}
+               or (now().hour < 20 and state_attr('sensor.kids_tv_allowance', 'day') == now().date() | string
+                   and is_state('binary_sensor.kids_tv_free', 'off')
+                   and states('sensor.kids_tv_remaining') | int(1) <= 0)) }}
 
   - sensor:
       - name: Kids TV used minutes
