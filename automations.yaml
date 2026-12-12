@@ -870,9 +870,12 @@
             entity_id: media_player.mitv_adb
             state: playing
           then:
-          - data:
+          - action: notify.send_message
+            metadata: {}
+            target:
+              entity_id: notify.mi_tv
+            data:
               message: מכונת הכביסה סיימה
-            action: notify.mi_tv
           - target:
               entity_id: media_player.sonos_kitchen
             data:
@@ -2646,7 +2649,6 @@
       - update.duck_dns_update
       - update.esphome_update
       - update.formula_one_card_update
-      - update.hacs_update
       - update.home_assistant_core_update
       - update.home_assistant_operating_system_update
       - update.home_assistant_supervisor_update
@@ -2657,7 +2659,6 @@
       - update.living_room_temperature_sensor_firmware
       - update.living_room_window_large_firmware
       - update.living_room_window_small_firmware
-      - update.mini_graph_card_update
       - update.mosquitto_broker_update
       - update.mushroom_update
       - update.oref_alert_update
@@ -2668,7 +2669,6 @@
       - update.vertical_stack_in_card_update
       - update.washing_machine_contact_sensor_firmware
       - update.wled_backlight_tv_firmware
-      - update.xiaomi_vacuum_map_card_update
       - update.average_sensor_update
       - update.israel_electric_corporation_iec_update
       - update.alexa_media_player_update
@@ -2695,13 +2695,38 @@
       - update.parent_bathroom_bulb_qvshkhh
       - update.plant_soil_tester_qvshkhh
       - update.npm_switches_update
-      - update.button_card_update
       - update.garmin_connect_update
       - update.layout_card_update
       - update.lovelace_html_card_update
       - update.openai_whisper_cloud_update
       - update.presence_simulation_update
       - update.parent_bathroom_motion_sensor_qvshkhh
+      - update.bubble_card_update
+      - update.feedparser_update
+      - update.ha_mcp_manage_home_assistant_with_ai
+      - update.mashov_live_dashboard_bubble_card
+      - update.nakdan_hebrew_nikud_update
+      - update.dreame_vacuum_map_card_update
+      - update.ha_floorplan_your_imagination_almost_defines_the_limits_update
+      - update.raspberry_pi_4_firmware
+      - update.html_jinja2_template_card_update
+      - update.music_assistant_player_card_update
+      - update.ookla_speedtest_update
+      - update.music_assistant_queue_actions_update
+      - update.llm_vision_update
+      - update.retry_update
+      - update.blueprints_update_notifications
+      - update.home_assistant_matter_hub_update
+      - update.bedroom_occupancy_firmware
+      - update.wud_container_local_bazarr
+      - update.wud_container_local_bazarr_4k
+      - update.wud_container_local_flaresolverr
+      - update.wud_container_local_jellyfin
+      - update.wud_container_local_prowlarr
+      - update.wud_container_local_radarr
+      - update.wud_container_local_radarr_4k
+      - update.wud_container_local_sonarr
+      - update.wud_container_local_sonarr_4k
       mobile_app_device: 650d8acf6453f376a1fd6dceb97aa629
       reminder_hours: ''
       only_after: 08:00:00
@@ -3297,24 +3322,79 @@
       entity_id: light.wled_kitchen
   mode: restart
 - id: '1733873712830'
-  alias: Alert when no free space
-  description: Sends Telegram alert when any monitored disk drops below 30% free space
+  alias: Alert when storage is low
+  description: Sends Aviad a direct Telegram alert when monitored device storage crosses
+    warning or critical free-space thresholds.
   triggers:
   - trigger: numeric_state
-    entity_id:
-    - sensor.desktop_levy_storage_c_free_space
-    - sensor.system_monitor_disk_free
-    - sensor.system_monitor_disk_free_media_smb
-    below: 25
+    entity_id: sensor.office_desktop_levy_storage_c_used_space
+    id: warning
+    above: 85
+  - trigger: numeric_state
+    entity_id: sensor.aviads_macbook_pro_storage
+    below: 15
+    id: warning
+  - trigger: numeric_state
+    entity_id: sensor.yair_phone_internal_storage
+    below: 15
+    id: warning
+  - trigger: numeric_state
+    entity_id: sensor.system_monitor_disk_free
+    below: 10
+    id: warning
+  - trigger: numeric_state
+    entity_id: sensor.system_monitor_disk_free_media_smb
+    below: 30
+    id: warning
+  - trigger: numeric_state
+    entity_id: sensor.office_desktop_levy_storage_c_used_space
+    id: critical
+    above: 92
+  - trigger: numeric_state
+    entity_id: sensor.aviads_macbook_pro_storage
+    below: 8
+    id: critical
+  - trigger: numeric_state
+    entity_id: sensor.yair_phone_internal_storage
+    below: 8
+    id: critical
+  - trigger: numeric_state
+    entity_id: sensor.system_monitor_disk_free
+    below: 5
+    id: critical
+  - trigger: numeric_state
+    entity_id: sensor.system_monitor_disk_free_media_smb
+    below: 15
+    id: critical
   conditions: []
   actions:
-  - action: telegram_bot.send_message
-    metadata: {}
-    data:
-      entity_id:
-      - notify.telegram_bot_5918433747_4738468398
-      message: '{{ trigger.to_state.name }} is running out of free space'
-  mode: single
+  - choose:
+    - conditions:
+      - condition: trigger
+        id: warning
+      sequence:
+      - action: notify.send_message
+        target:
+          entity_id: notify.telegram_bot_5918433747_191085358
+        data:
+          message: '⚠️ Storage warning: {{ trigger.to_state.name }} has {{ trigger.to_state.state
+            }} {{ trigger.to_state.attributes.unit_of_measurement }} {{ ''used'' if
+            trigger.entity_id == ''sensor.office_desktop_levy_storage_c_used_space''
+            else ''free'' }}.'
+    - conditions:
+      - condition: trigger
+        id: critical
+      sequence:
+      - action: notify.send_message
+        target:
+          entity_id: notify.telegram_bot_5918433747_191085358
+        data:
+          message: "\U0001F6A8 Storage critical: {{ trigger.to_state.name }} has {{
+            trigger.to_state.state }} {{ trigger.to_state.attributes.unit_of_measurement
+            }} {{ 'used' if trigger.entity_id == 'sensor.office_desktop_levy_storage_c_used_space'
+            else 'free' }}. Free space now."
+  mode: parallel
+  max: 10
 - id: '1736891049343'
   alias: Alert when needs to water the plant
   description: Alerts via mobile and speakers on weekday evenings when plant soil
@@ -3586,15 +3666,19 @@
       entity_id: media_player.mitv
       state: 'on'
     then:
-    - action: notify.mi_tv
+    - action: nfandroidtv.send_message
+      metadata: {}
+      target:
+        entity_id: notify.mi_tv
       data:
         title: '{{ emoji }}{{ title }}'
         message: '{{ message }}'
-        data:
-          color: '{{ color }}'
-          duration: 15
-          transparency: 5%
-          fontsize: large
+        transparency: 25%
+        duration:
+          hours: 0
+          minutes: 0
+          seconds: 15
+        fontsize: large
   - delay: 00:00:15
   mode: single
 - id: '1746014164139'
@@ -4046,9 +4130,11 @@
     event_type: presence_simulation_change
   conditions: []
   actions:
-  - action: notify.home_assistant_direct_telegram
+  - action: telegram_bot.send_message
     metadata: {}
     data:
+      entity_id:
+      - notify.telegram_bot_5918433747_191085358
       message: 'Simulation of the entity {{ trigger.event.data.entity_id }}, {{trigger.event.data.service
         }} called with following parameters: {{trigger.event.data.service_data }}'
   mode: single
@@ -4091,9 +4177,11 @@
           seconds: 0
           milliseconds: 0
       alias: Wait till 8am
-    - action: notify.home_assistant_direct_telegram
+    - action: telegram_bot.send_message
       metadata: {}
       data:
+        entity_id:
+        - notify.telegram_bot_5918433747_191085358
         message: You should consider turning vacation mode on
         title: 'You''re away for at least 48 hours. '
     else:
